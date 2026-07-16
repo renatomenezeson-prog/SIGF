@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIGAF — Sistema Inteligente de Gestão e Auditoria da Folha</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --navy:#16283f; --navy-2:#1f3854; --slate:#5b6b7c; --slate-light:#8a97a4;
+    --bg:#f4f6f8; --card:#ffffff; --line:#e2e6ea; --line-strong:#c9d1d9;
+    --teal:#0f6e56; --teal-bg:#e1f5ee; --teal-line:#9fe1cb;
+    --amber:#854f0b; --amber-bg:#faeeda; --amber-line:#fac775;
+    --red:#791f1f; --red-bg:#fcebeb; --red-line:#f7c1c1;
+    --text:#16283f; --text-2:#5b6b7c; --text-3:#8a97a4;
+    --radius:10px;
+    --green:#1b5e20; --green-bg:#e8f5e9;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);}
+  .app{max-width:1200px;margin:0 auto;padding:28px 20px 60px;}
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .brand .mark{width:38px;height:38px;border-radius:9px;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;letter-spacing:.5px;flex:none;}
+  .brand h1{font-size:20px;margin:0;font-weight:700;color:var(--navy);}
+  .brand .sub{font-size:12.5px;color:var(--text-2);margin:2px 0 0;}
+  .steps{display:flex;gap:0;margin:26px 0 22px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .step-tab{padding:10px 4px;margin-right:18px;font-size:13px;color:var(--text-3);cursor:pointer;
+    border-bottom:2px solid transparent;user-select:none;white-space:nowrap;}
+  .step-tab.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:600;}
+  .step-tab.done{color:var(--teal);}
+  .step-tab .n{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
+    border-radius:50%;background:var(--line);color:var(--text-2);font-size:11px;margin-right:7px;}
+  .step-tab.active .n{background:var(--navy);color:#fff;}
+  .step-tab.done .n{background:var(--teal);color:#fff;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px;}
+  .card h2{font-size:15px;margin:0 0 4px;color:var(--navy);}
+  .card .hint{font-size:12.5px;color:var(--text-3);margin:0 0 16px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;}
+  label{display:block;font-size:12.5px;color:var(--text-2);margin-bottom:5px;font-weight:600;}
+  input[type=text],input[type=month],input[type=date],select,textarea{
+    width:100%;padding:9px 10px;border:1px solid var(--line-strong);border-radius:7px;
+    font-size:13.5px;background:#fff;color:var(--text);font-family:inherit;
+  }
+  input:disabled{background:#f0f2f4;color:var(--text-3);}
+  textarea{resize:vertical;min-height:56px;}
+  .field{margin-bottom:14px;}
+  .btnrow{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;}
+  button{font-family:inherit;cursor:pointer;border-radius:7px;font-size:13.5px;font-weight:600;padding:9px 18px;border:1px solid var(--line-strong);background:#fff;color:var(--text);}
+  button:hover{background:#f8f9fa;}
+  button.primary{background:var(--navy);border-color:var(--navy);color:#fff;}
+  button.primary:hover{background:var(--navy-2);}
+  button.primary:disabled{opacity:.45;cursor:not-allowed;}
+  button.success{background:var(--teal);border-color:var(--teal);color:#fff;}
+  button.success:hover{background:#0a5a46;}
+  button.ghost{border-color:transparent;background:transparent;color:var(--text-2);}
+  button.danger{color:var(--red);border-color:var(--red-line);}
+  button.warning{color:var(--amber);border-color:var(--amber-line);}
+  .upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .upzone{border:1.5px dashed var(--line-strong);border-radius:var(--radius);padding:18px;text-align:center;position:relative;transition:.15s;background:#fbfcfd;}
+  .upzone.filled{border-style:solid;border-color:var(--teal-line);background:var(--teal-bg);}
+  .upzone.optional{opacity:.85;}
+  .upzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .upzone .icon{font-size:20px;margin-bottom:6px;}
+  .upzone .title{font-size:13px;font-weight:600;color:var(--navy);}
+  .upzone .sub{font-size:11.5px;color:var(--text-3);margin-top:2px;}
+  .upzone .file-ok{font-size:12px;color:var(--teal);margin-top:6px;font-weight:600;}
+  .map-block{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;}
+  .map-block h3{font-size:12.5px;color:var(--navy);margin:0 0 10px;}
+  .maprow{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center;margin-bottom:6px;padding:4px 0;border-bottom:1px solid #f0f0f0;}
+  .maprow span{font-size:12.5px;color:var(--text-2);}
+  .maprow .status-icon{font-size:14px;margin-right:6px;}
+  .maprow.found{background:var(--green-bg);border-radius:4px;padding:4px 8px;}
+  .maprow.found span{color:var(--green);}
+  .maprow.notfound{background:var(--amber-bg);border-radius:4px;padding:4px 8px;}
+  .maprow.notfound span{color:var(--amber);}
+  .maprow select{width:100%;padding:6px 8px;border:1px solid var(--line-strong);border-radius:4px;font-size:12px;}
+  .radiorow{display:flex;gap:16px;margin:8px 0 4px;font-size:12.5px;color:var(--text-2);flex-wrap:wrap;}
+  .radiorow label{display:flex;align-items:center;gap:6px;font-weight:400;margin:0;}
+  .radiorow input{width:auto;}
+  .cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+  .cards5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px;}
+  .metric{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;}
+  .metric .lbl{font-size:11.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;}
+  .metric .val{font-size:24px;font-weight:700;color:var(--navy);}
+  .metric.ok .val{color:var(--teal);}
+  .metric.bad .val{color:var(--red);}
+  .metric.warn .val{color:var(--amber);}
+  table{width:100%;border-collapse:collapse;font-size:12.8px;}
+  th{text-align:left;padding:9px 10px;background:#f7f8fa;color:var(--text-2);font-weight:600;border-bottom:1px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:hover td{background:#fbfcfd;}
+  .tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+  .tag.alta{background:var(--red-bg);color:var(--red);}
+  .tag.media{background:var(--amber-bg);color:var(--amber);}
+  .tag.baixa{background:var(--teal-bg);color:var(--teal);}
+  .tag.ativo{background:#e3f2fd;color:#0d47a1;}
+  .tag.inativo{background:var(--red-bg);color:var(--red);}
+  .filters{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+  .filters select{width:auto;min-width:160px;}
+  .filters input{width:auto;min-width:180px;}
+  .empty{text-align:center;padding:34px 10px;color:var(--text-3);font-size:13px;}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+  .conf-id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f0f2f4;padding:3px 9px;border-radius:6px;color:var(--text-2);}
+  .histlist{display:flex;flex-direction:column;gap:8px;}
+  .histrow{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;flex-wrap:wrap;gap:10px;}
+  .histrow .l{font-size:13px;font-weight:600;color:var(--navy);}
+  .histrow .r{font-size:11.5px;color:var(--text-3);margin-top:2px;}
+  .warn-box{background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber);border-radius:8px;padding:10px 14px;font-size:12.5px;margin-bottom:14px;}
+  .err-box{background:var(--red-bg);border:1px solid var(--red-line);color:var(--red);border-radius:8px;padding:10px 14px;font-size:12.5px;margin-bottom:14px;}
+  .success-box{background:var(--teal-bg);border:1px solid var(--teal-line);color:var(--teal);border-radius:8px;padding:10px 14px;font-size:12.5px;margin-bottom:14px;}
+  .switch{position:relative;display:inline-block;width:38px;height:21px;flex:none;}
+  .switch input{opacity:0;width:0;height:0;}
+  .switch .slider{position:absolute;cursor:pointer;inset:0;background:var(--line-strong);border-radius:20px;transition:.15s;}
+  .switch .slider:before{position:absolute;content:"";height:15px;width:15px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;}
+  .switch input:checked + .slider{background:var(--teal);}
+  .switch input:checked + .slider:before{transform:translateX(17px);}
+  .settingrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);}
+  .settingrow:last-child{border-bottom:none;}
+  .settingrow .lbl{font-size:13px;color:var(--text);}
+  .settingrow .sub{font-size:11.5px;color:var(--text-3);margin-top:2px;}
+  .rulecard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fbfcfd;}
+  .rulecard.off{opacity:.5;}
+  .rulecard .rtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+  .rulecard .rname{font-size:13px;font-weight:600;color:var(--navy);}
+  .rulecard .rdesc{font-size:11.5px;color:var(--text-2);margin-top:3px;}
+  .rulecard .ractions{display:flex;align-items:center;gap:10px;flex:none;}
+  .ruleform{border:1px solid var(--line-strong);border-radius:8px;padding:14px;margin-top:12px;background:#fbfcfd;}
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;justify-content:center;align-items:center;}
+  .modal.active{display:flex;}
+  .modal-content{background:#fff;border-radius:12px;max-width:700px;width:95%;max-height:90vh;overflow-y:auto;padding:24px;}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .modal-header h2{margin:0;}
+  .modal-close{background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-3);}
+  .status-badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;}
+  .status-badge.aprovada{background:var(--teal-bg);color:var(--teal);}
+  .status-badge.ressalvas{background:var(--amber-bg);color:var(--amber);}
+  .status-badge.reprovada{background:var(--red-bg);color:var(--red);}
+  .status-badge.aberta{background:#e3f2fd;color:#0d47a1;}
+  .status-badge.concluida{background:var(--teal-bg);color:var(--teal);}
+  .status-badge.andamento{background:var(--amber-bg);color:var(--amber);}
+  .preview-container{width:100%;margin-top:12px;padding:12px;background:#f8f9fa;border-radius:6px;border:1px solid #e2e6ea;}
+  .column-selector{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .column-selector label{display:flex;align-items:center;gap:5px;font-weight:400;font-size:12px;background:white;padding:4px 10px;border-radius:4px;border:1px solid #ddd;cursor:pointer;}
+  .column-selector label:hover{background:#e3f2fd;border-color:#1a237e;}
+  .column-selector input[type=checkbox]{margin:0;}
+  .column-badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;}
+  .column-badge.key{background:#e3f2fd;color:#0d47a1;}
+  .column-badge.data{background:#e8f5e9;color:#1b5e20;}
+  .column-badge.extra{background:#fff3e0;color:#e65100;}
+  .summary-found{color:var(--green);font-weight:600;}
+  .summary-notfound{color:var(--amber);font-weight:600;}
+  .tab-btn{cursor:pointer;padding:8px 16px;background:none;border:none;border-bottom:2px solid transparent;font-weight:400;color:var(--text-3);font-size:13px;}
+  .tab-btn.active{border-bottom-color:var(--navy);font-weight:600;color:var(--navy);}
+  .tab-content{display:none;}
+  .tab-content.active{display:block;}
+  .badge-ok{background:var(--green-bg);color:var(--green);padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+  .badge-error{background:var(--red-bg);color:var(--red);padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+  .badge-warning{background:var(--amber-bg);color:var(--amber);padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+  .periodo-box{background:#f8f9fa;border:1px solid #e2e6ea;border-radius:8px;padding:12px 16px;margin-bottom:12px;}
+  @media(max-width:720px){.grid2,.grid3,.grid4,.upload-grid,.cards4,.cards5{grid-template-columns:1fr;}
+  .maprow{grid-template-columns:1fr;}
+  .step-tab{font-size:11px;margin-right:8px;padding:8px 2px;}
+  .filters select,.filters input{min-width:120px;}}
+  @media print{.step-tab,.btnrow,.btn-primary,.btn-success,.btn-ghost,.filters{display:none;}
+  .panel{display:block !important;}.card{border:1px solid #ddd;break-inside:avoid;}}
+</style>
+</head>
+<body>
+<div class="app">
+ 
+  <div class="brand">
+    <div class="mark">SG</div>
+    <div>
+      <h1>SIGAF — Sistema Inteligente de Gestão e Auditoria da Folha</h1>
+      <p class="sub">Conferência preventiva de efetivo, faltas, pagamento e benefícios com mapeamento automático</p>
+    </div>
+  </div>
+ 
+  <div class="steps">
+    <div class="step-tab active" data-step="1"><span class="n">1</span>Identificação</div>
+    <div class="step-tab" data-step="2"><span class="n">2</span>Importar planilhas</div>
+    <div class="step-tab" data-step="3"><span class="n">3</span>Ocorrências</div>
+    <div class="step-tab" data-step="4"><span class="n">4</span>Resultado</div>
+    <div class="step-tab" data-step="5"><span class="n">5</span>Tratamento</div>
+    <div class="step-tab" data-step="6"><span class="n">6</span>Histórico</div>
+    <div class="step-tab" data-step="7"><span class="n">⚙</span>Configurações</div>
+  </div>
+ 
+  <!-- STEP 1 -->
+  <div class="panel active" id="panel-1">
+    <div class="card">
+      <h2>Dados da conferência</h2>
+      <p class="hint">Preencha os dados abaixo. O sistema gerará um ID único.</p>
+      <div class="grid3">
+        <div class="field">
+          <label>ID da Conferência</label>
+          <input type="text" id="f-id" disabled placeholder="Gerado automaticamente" />
+        </div>
+        <div class="field">
+          <label>Competência</label>
+          <input type="month" id="f-competencia" />
+        </div>
+        <div class="field">
+          <label>Tipo de Conferência</label>
+          <select id="f-tipo">
+            <option value="pagamento">Prévia de Pagamento</option>
+            <option value="beneficios">Prévia de Benefícios</option>
+            <option value="ambos" selected>Pagamento + Benefícios</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Contrato / Cliente</label>
+          <input type="text" id="f-contrato" placeholder="Ex: Estácio BH — Silva Lobo" />
+        </div>
+        <div class="field">
+          <label>Unidade (opcional)</label>
+          <input type="text" id="f-unidade" placeholder="Ex: Silva Lobo" />
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Responsável</label>
+          <input type="text" id="f-responsavel" placeholder="Ex: Renato Menezes" />
+        </div>
+        <div class="field">
+          <label>Status Inicial</label>
+          <select id="f-status-inicial">
+            <option value="em-analise">Em análise</option>
+            <option value="pre-fechamento">Pré-fechamento</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Observações</label>
+        <textarea id="f-obs" placeholder="Ex: Conferência antes do fechamento da folha"></textarea>
+      </div>
+      <div class="btnrow">
+        <button class="primary" id="btn-to-2">Avançar para importação →</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- STEP 2 -->
+  <div class="panel" id="panel-2">
+    <div class="card">
+      <h2>1. Efetivo atualizado <span style="color:var(--red)">*</span></h2>
+      <p class="hint">Base de dados com todos os colaboradores ativos e inativos.</p>
+      <div id="up-efetivo"></div>
+      <div id="preview-efetivo"></div>
+      <div id="map-efetivo"></div>
+    </div>
+ 
+    <div class="card">
+      <h2>2. Controle de faltas <span style="color:var(--red)">*</span></h2>
+      <p class="hint">Registro de faltas do mês para conferência. Defina o período.</p>
+      <div class="periodo-box">
+        <div class="grid2">
+          <div class="field">
+            <label>📅 Data Inicial</label>
+            <input type="date" id="faltas-data-inicio" />
+          </div>
+          <div class="field">
+            <label>📅 Data Final</label>
+            <input type="date" id="faltas-data-fim" />
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:4px;">
+          ⚠️ Se não preencher as datas, o sistema considerará TODAS as faltas.
+        </div>
+      </div>
+      <div id="up-faltas"></div>
+      <div id="preview-faltas"></div>
+      <div id="map-faltas"></div>
+    </div>
+ 
+    <div class="card">
+      <h2>3. Prévia de pagamento <span style="color:var(--red)">*</span></h2>
+      <p class="hint">Planilha que está sendo auditada.</p>
+      <div id="up-previa"></div>
+      <div id="preview-previa"></div>
+      <div id="map-previa"></div>
+    </div>
+ 
+    <div class="card">
+      <h2>4. Prévia de benefícios <span style="font-weight:400;color:var(--text-3)">— opcional</span></h2>
+      <p class="hint">Planilha com VT/VA.</p>
+      <div id="up-beneficios"></div>
+      <div id="preview-beneficios"></div>
+      <div id="map-beneficios"></div>
+    </div>
+ 
+    <div class="btnrow">
+      <button class="ghost" id="btn-to-1-back">← Voltar</button>
+      <button class="primary" id="btn-run">Executar conferência</button>
+    </div>
+  </div>
+ 
+  <!-- STEP 3 -->
+  <div class="panel" id="panel-3">
+    <div class="card">
+      <h2>Ocorrências da competência</h2>
+      <p class="hint">Registre informações recebidas por e-mail/WhatsApp.</p>
+      <div id="ocorrencias-list"></div>
+      <div class="grid3" style="margin-top:12px;">
+        <div class="field">
+          <label>Matrícula</label>
+          <input type="text" id="oc-matricula" placeholder="Ex: 803734" />
+        </div>
+        <div class="field">
+          <label>Tipo</label>
+          <select id="oc-tipo">
+            <option value="Desligamento">Desligamento</option>
+            <option value="Rescisão indireta">Rescisão indireta</option>
+            <option value="Aviso prévio">Aviso prévio</option>
+            <option value="Abandono">Abandono</option>
+            <option value="VT não optante">VT não optante</option>
+            <option value="Gratificação">Gratificação</option>
+            <option value="Insalubridade">Insalubridade</option>
+            <option value="Ajuda de custo">Ajuda de custo</option>
+            <option value="Alteração de escala">Alteração de escala</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Observação</label>
+          <input type="text" id="oc-obs" placeholder="Ex: Adicionar gratificação de líder" />
+        </div>
+      </div>
+      <div class="btnrow" style="justify-content:flex-start;">
+        <button class="primary" id="btn-add-ocorrencia">+ Adicionar ocorrência</button>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="ghost" id="btn-to-2-back-oc">← Voltar</button>
+      <button class="primary" id="btn-to-4">Ir para resultados →</button>
+    </div>
+  </div>
+ 
+  <!-- STEP 4 -->
+  <div class="panel" id="panel-4">
+    <div id="results-wrap"></div>
+  </div>
+ 
+  <!-- STEP 5 -->
+  <div class="panel" id="panel-5">
+    <div id="treatment-wrap"></div>
+  </div>
+ 
+  <!-- STEP 6 -->
+  <div class="panel" id="panel-6">
+    <div class="card">
+      <h2>Histórico de conferências</h2>
+      <p class="hint">Conferências salvas no navegador.</p>
+      <div id="history-list" class="histlist"></div>
+    </div>
+  </div>
+ 
+  <!-- STEP 7 -->
+  <div class="panel" id="panel-7">
+    <div class="card">
+      <h2>Checagens padrão</h2>
+      <div id="settings-list"></div>
+    </div>
+    <div class="card">
+      <h2>Regras personalizadas</h2>
+      <div id="rules-list"></div>
+      <div class="btnrow" style="justify-content:flex-start;">
+        <button id="btn-new-rule">+ Criar nova regra</button>
+      </div>
+      <div id="rule-form-wrap"></div>
+    </div>
+  </div>
+ 
+  <!-- MODAL -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">Detalhes</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+ 
+</div>
+ 
+<script>
+(function(){
+  'use strict';
+ 
+  // ============================================================
+  // DEFINIÇÃO DOS CAMPOS POR TIPO DE ARQUIVO
+  // ============================================================
+  var FIELD_DEFS = {
+    efetivo: {
+      campos: [
+        { key: 'matricula', label: 'Matrícula', required: true, patterns: ['matric','matrícula','codigo','registro','id','matr'] },
+        { key: 'nome', label: 'Nome', required: false, patterns: ['nome','colaborador','funcionario','funcionário'] },
+        { key: 'situacao', label: 'Situação', required: true, patterns: ['situa','status','situação','ativo','inativo'] },
+        { key: 'salario', label: 'Salário Base', required: false, patterns: ['salario','salário','remunera','base','sal'] },
+        { key: 'cargo', label: 'Cargo', required: false, patterns: ['cargo','função','funcao'] },
+        { key: 'contrato', label: 'Contrato/Cliente', required: false, patterns: ['contrato','cliente','unidade'] }
+      ]
+    },
+    faltas: {
+      campos: [
+        { key: 'matricula', label: 'Matrícula', required: true, patterns: ['matric','matrícula','codigo','registro','id','matr'] },
+        { key: 'nome', label: 'Nome', required: false, patterns: ['nome','colaborador','funcionario'] },
+        { key: 'contrato', label: 'Contrato', required: false, patterns: ['contrato','cliente','unidade'] },
+        { key: 'data_falta', label: 'Data da Falta', required: false, patterns: ['data','dia','dt','data falta','data da falta'] },
+        { key: 'quantidade', label: 'Quantidade/Dias', required: false, patterns: ['dias','qtde','quantidade','qtd'] },
+        { key: 'tipo', label: 'Tipo da Falta', required: false, patterns: ['tipo','ocorrência','ocorrencia','motivo'] },
+        { key: 'justificativa', label: 'Justificativa', required: false, patterns: ['justificativa','observação','observacao','cid','atestado'] }
+      ]
+    },
+    previa: {
+      campos: [
+        { key: 'matricula', label: 'Matrícula', required: true, patterns: ['matric','matrícula','codigo','registro','id','matr'] },
+        { key: 'nome', label: 'Nome', required: false, patterns: ['nome','colaborador','funcionario'] },
+        { key: 'cargo', label: 'Cargo', required: false, patterns: ['cargo','função','funcao'] },
+        { key: 'salario_base', label: 'Salário Base', required: false, patterns: ['salario base','salário base','salario','salário','base'] },
+        { key: 'he_50', label: 'Horas Extras 50%', required: false, patterns: ['he 50','he50','hora extra 50','extra 50'] },
+        { key: 'he_100', label: 'Horas Extras 100%', required: false, patterns: ['he 100','he100','hora extra 100','extra 100'] },
+        { key: 'adicional_noturno', label: 'Adicional Noturno', required: false, patterns: ['adicional noturno','noturno','adc noturno'] },
+        { key: 'insalubridade', label: 'Insalubridade', required: false, patterns: ['insalubridade','insal'] },
+        { key: 'periculosidade', label: 'Periculosidade', required: false, patterns: ['periculosidade','peric'] },
+        { key: 'faltas', label: 'Faltas', required: false, patterns: ['falta','faltas','ausencia','ausência'] },
+        { key: 'descontos', label: 'Descontos', required: false, patterns: ['descontos','desconto','desc'] },
+        { key: 'inss', label: 'INSS', required: false, patterns: ['inss','previdência','previdencia'] },
+        { key: 'irrf', label: 'IRRF', required: false, patterns: ['irrf','imposto renda','ir'] },
+        { key: 'salario_liquido', label: 'Salário Líquido', required: false, patterns: ['liquido','líquido','salário líquido','salario liquido'] }
+      ]
+    },
+    beneficios: {
+      campos: [
+        { key: 'matricula', label: 'Matrícula', required: true, patterns: ['matric','matrícula','codigo','registro','id','matr'] },
+        { key: 'nome', label: 'Nome', required: false, patterns: ['nome','colaborador','funcionario'] },
+        { key: 'cargo', label: 'Cargo', required: false, patterns: ['cargo','função','funcao'] },
+        { key: 'contrato', label: 'Contrato', required: false, patterns: ['contrato','cliente','unidade'] },
+        { key: 'vt', label: 'Vale Transporte', required: false, patterns: ['vt','vale transporte','transporte'] },
+        { key: 'quantidade_passagens', label: 'Quantidade de Passagens', required: false, patterns: ['quantidade','qtde','qtd','passagens','vt qtd'] },
+        { key: 'valor_vt', label: 'Valor do VT', required: false, patterns: ['valor vt','vt valor','vt $'] },
+        { key: 'va', label: 'Vale Alimentação', required: false, patterns: ['va','vale alimentação','vale alimentacao','alimentação','alimentacao'] },
+        { key: 'vr', label: 'Vale Refeição', required: false, patterns: ['vr','vale refeição','vale refeicao','refeição','refeicao'] },
+        { key: 'plano_saude', label: 'Plano de Saúde', required: false, patterns: ['plano saúde','plano saude','saude','saúde','medico','médico'] },
+        { key: 'plano_odontologico', label: 'Plano Odontológico', required: false, patterns: ['plano odontológico','plano odontologico','odontologico','odontológico'] },
+        { key: 'seguro_vida', label: 'Seguro de Vida', required: false, patterns: ['seguro vida','seguro','vida'] },
+        { key: 'outros_beneficios', label: 'Outros Benefícios', required: false, patterns: ['outros','benefícios','beneficios','adicional'] }
+      ]
+    }
+  };
+ 
+  // ============================================================
+  // ESTADO
+  // ============================================================
+  var state = {
+    meta: {},
+    confId: null,
+    files: { efetivo:null, faltas:null, previa:null, beneficios:null },
+    mapping: { efetivo:{}, faltas:{}, previa:{}, beneficios:{} },
+    selectedColumns: { efetivo:[], faltas:[], previa:[], beneficios:[] },
+    ocorrencias: [],
+    results: null,
+    treatments: {},
+    settings: {
+      chk_prev_nao_efetivo: true,
+      chk_situacao_pagamento: true,
+      chk_faltas_divergencia: true,
+      chk_ativo_sem_pagamento: true,
+      chk_benef_nao_efetivo: true,
+      chk_benef_situacao: true,
+      chk_benef_sem_lancamento: true,
+      chk_vt_nao_optante: true
+    },
+    customRules: []
+  };
+ 
+  var SETTINGS_DEFS = [
+    {key:'chk_prev_nao_efetivo', lbl:'Colaborador na prévia não existe no efetivo', sub:'Alguém recebeu pagamento sem constar na base.'},
+    {key:'chk_situacao_pagamento', lbl:'Pagamento para colaborador inativo', sub:'Afastado, demitido ou férias recebendo na prévia.'},
+    {key:'chk_faltas_divergencia', lbl:'Divergência de faltas', sub:'Faltas na prévia diferente do controle.'},
+    {key:'chk_ativo_sem_pagamento', lbl:'Ativo sem pagamento', sub:'Está ativo mas não aparece na prévia.'},
+    {key:'chk_benef_nao_efetivo', lbl:'Benefício sem cadastro', sub:'Benefício para quem não está no efetivo.'},
+    {key:'chk_benef_situacao', lbl:'Benefício para inativo', sub:'Benefício lançado para colaborador inativo.'},
+    {key:'chk_benef_sem_lancamento', lbl:'Ativo sem benefício', sub:'Ativo sem lançamento de benefícios.'},
+    {key:'chk_vt_nao_optante', lbl:'VT para não optante', sub:'VT lançado para quem não optou.'}
+  ];
+ 
+  // ============================================================
+  // PERSISTÊNCIA
+  // ============================================================
+  function storageGet(key){
+    try{ var val=localStorage.getItem('sigaf_'+key); return val?JSON.parse(val):null; }catch(e){return null;}
+  }
+  function storageSet(key,val){
+    try{ localStorage.setItem('sigaf_'+key, JSON.stringify(val)); }catch(e){}
+  }
+ 
+  function loadSettingsAndRules(){
+    var s = storageGet('settings');
+    if(s){ Object.keys(s).forEach(function(k){ if(state.settings.hasOwnProperty(k)) state.settings[k]=s[k]; }); }
+    renderSettings();
+    var r = storageGet('customRules');
+    if(r) state.customRules = r;
+    renderRules();
+  }
+ 
+  function saveSettings(){ storageSet('settings', state.settings); }
+  function saveRules(){ storageSet('customRules', state.customRules); }
+ 
+  // ============================================================
+  // NAVEGAÇÃO
+  // ============================================================
+  function goStep(n){
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+    var el = document.getElementById('panel-'+n);
+    if(el) el.classList.add('active');
+    document.querySelectorAll('.step-tab').forEach(function(t){
+      var s = parseInt(t.getAttribute('data-step'),10);
+      t.classList.remove('active','done');
+      if(s===n) t.classList.add('active');
+      else if(s<n) t.classList.add('done');
+    });
+    if(n===6) renderHistory();
+    if(n===5) renderTreatment();
+    if(n===4 && state.results) renderResults();
+  }
+ 
+  document.querySelectorAll('.step-tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      var s = parseInt(t.getAttribute('data-step'),10);
+      if(s===3 && !state.files.efetivo) return;
+      if(s===4 && !state.results) return;
+      goStep(s);
+    });
+  });
+ 
+  // ============================================================
+  // STEP 1 -> STEP 2
+  // ============================================================
+  document.getElementById('btn-to-2').onclick = function(){
+    var contrato = document.getElementById('f-contrato').value.trim();
+    var competencia = document.getElementById('f-competencia').value;
+    var responsavel = document.getElementById('f-responsavel').value.trim();
+    if(!contrato || !competencia || !responsavel){
+      alert('Preencha Contrato, Competência e Responsável.');
+      return;
+    }
+    var ym = competencia.replace('-','');
+    var seq = 1;
+    var stored = storageGet('seq_'+ym);
+    if(stored) seq = stored + 1;
+    storageSet('seq_'+ym, seq);
+    var confId = 'CONF-'+competencia.replace('-','')+'-'+String(seq).padStart(4,'0');
+    document.getElementById('f-id').value = confId;
+    state.confId = confId;
+ 
+    state.meta = {
+      contrato: contrato,
+      competencia: competencia,
+      unidade: document.getElementById('f-unidade').value.trim(),
+      responsavel: responsavel,
+      obs: document.getElementById('f-obs').value.trim(),
+      tipo: document.getElementById('f-tipo').value,
+      statusInicial: document.getElementById('f-status-inicial').value
+    };
+    goStep(2);
+  };
+ 
+  document.getElementById('btn-to-1-back').onclick = function(){ goStep(1); };
+ 
+  // ============================================================
+  // FUNÇÕES AUXILIARES
+  // ============================================================
+  function escHtml(s){
+    return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+ 
+  function normMat(v){
+    var s = String(v===undefined||v===null?'':v).trim().replace(/\.0$/,'');
+    if(/^\d+$/.test(s)){ s = s.replace(/^0+/,''); if(s==='') s='0'; }
+    return s;
+  }
+ 
+  function isAtivo(sit){
+    var s = (sit||'').toLowerCase();
+    return s.indexOf('ativ')>-1 && s.indexOf('inativ')===-1 && 
+           s.indexOf('afast')===-1 && s.indexOf('demit')===-1 && 
+           s.indexOf('deslig')===-1 && s.indexOf('ferias')===-1 && s.indexOf('férias')===-1;
+  }
+ 
+  function slug(s){
+    return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_');
+  }
+ 
+  function guessColumn(headers, patterns){
+    var lower = headers.map(function(h){ return String(h).toLowerCase(); });
+    for(var p=0;p<patterns.length;p++){
+      var pat = patterns[p].toLowerCase();
+      for(var i=0;i<lower.length;i++){
+        if(lower[i].indexOf(pat)>-1) return headers[i];
+      }
+    }
+    return '';
+  }
+ 
+  // ============================================================
+  // FUNÇÃO PARA PARSEAR DATA
+  // ============================================================
+  function parseDate(dateStr) {
+    if(!dateStr) return null;
+    dateStr = String(dateStr).trim();
+    var formats = [
+      function(s) {
+        var parts = s.split('/');
+        if(parts.length === 3) {
+          var d = parseInt(parts[0]), m = parseInt(parts[1])-1, y = parseInt(parts[2]);
+          if(y < 100) y += 2000;
+          if(!isNaN(d)&&!isNaN(m)&&!isNaN(y)) return new Date(y,m,d);
+        }
+        return null;
+      },
+      function(s) {
+        var parts = s.split('-');
+        if(parts.length === 3) {
+          var y = parseInt(parts[0]), m = parseInt(parts[1])-1, d = parseInt(parts[2]);
+          if(!isNaN(d)&&!isNaN(m)&&!isNaN(y)) return new Date(y,m,d);
+        }
+        return null;
+      },
+      function(s) {
+        var parts = s.split('.');
+        if(parts.length === 3) {
+          var d = parseInt(parts[0]), m = parseInt(parts[1])-1, y = parseInt(parts[2]);
+          if(y < 100) y += 2000;
+          if(!isNaN(d)&&!isNaN(m)&&!isNaN(y)) return new Date(y,m,d);
+        }
+        return null;
+      },
+      function(s) {
+        var num = parseFloat(s);
+        if(!isNaN(num) && num > 30000 && num < 50000) {
+          return new Date((num - 25569) * 86400 * 1000);
+        }
+        return null;
+      }
+    ];
+    for(var i=0; i<formats.length; i++) {
+      var result = formats[i](dateStr);
+      if(result && !isNaN(result.getTime())) return result;
+    }
+    var d = new Date(dateStr);
+    if(!isNaN(d.getTime())) return d;
+    return null;
+  }
+ 
+  // ============================================================
+  // UPLOAD INTELIGENTE (XLSX, CSV, PDF)
+  // ============================================================
+  var uploadTemp = {};
+ 
+  function buildUpzone(key, label, optional){
+    var wrap = document.createElement('div');
+    wrap.className = 'upzone' + (optional?' optional':'');
+    wrap.id = 'upzone-'+key;
+    wrap.innerHTML =
+      '<div class="icon">📄</div>' +
+      '<div class="title">'+label+'</div>' +
+      '<div class="sub">'+(optional?'Opcional':'Obrigatório')+' — clique ou arraste (.xlsx, .xls, .csv, .pdf)</div>' +
+      '<div class="file-ok" style="display:none"></div>' +
+      '<input type="file" accept=".xlsx,.xls,.csv,.pdf" />';
+    var input = wrap.querySelector('input');
+    input.addEventListener('change', function(e){
+      if(e.target.files && e.target.files[0]) {
+        var file = e.target.files[0];
+        handleFileUpload(key, file, wrap);
+      }
+    });
+    return wrap;
+  }
+ 
+  function handleFileUpload(key, file, wrapEl){
+    var ext = (file.name.split('.').pop()||'').toLowerCase();
+    if(ext === 'pdf'){
+      handlePDFUpload(key, file, wrapEl);
+      return;
+    }
+    if(['xlsx','xls','csv'].indexOf(ext)===-1){
+      alert('Formato não suportado. Use .xlsx, .xls, .csv ou .pdf.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        var data = new Uint8Array(e.target.result);
+        var wb = XLSX.read(data, {type:'array'});
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var rawRows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+        if(!rawRows.length){ alert('Planilha vazia.'); return; }
+        uploadTemp[key] = { rawRows: rawRows, fileName: file.name, wrapEl: wrapEl };
+        detectAndShowColumns(key, rawRows, wrapEl);
+      }catch(err){ alert('Erro ao ler arquivo: '+err.message); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+ 
+  function handlePDFUpload(key, file, wrapEl){
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        var pdfData = new Uint8Array(e.target.result);
+        if(typeof pdfjsLib === 'undefined'){
+          alert('Biblioteca PDF.js não carregou. Verifique sua conexão.');
+          return;
+        }
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        pdfjsLib.getDocument({data: pdfData}).promise.then(function(pdf){
+          var totalPages = pdf.numPages;
+          var allLines = [];
+          var pagePromises = [];
+          for(var p=1; p<=totalPages; p++){
+            pagePromises.push(pdf.getPage(p).then(function(page){
+              return page.getTextContent().then(function(textContent){
+                var items = textContent.items;
+                var sorted = items.slice().sort(function(a,b){ return a.transform[5] - b.transform[5]; });
+                var lines = [];
+                var cur = [];
+                var lastY = null;
+                var thresh = 3;
+                for(var i=0; i<sorted.length; i++){
+                  var item = sorted[i];
+                  var y = Math.round(item.transform[5]);
+                  if(lastY !== null && Math.abs(y - lastY) > thresh){
+                    if(cur.length > 0){ lines.push(cur); cur = []; }
+                  }
+                  cur.push(item.str);
+                  lastY = y;
+                }
+                if(cur.length > 0) lines.push(cur);
+                return lines;
+              });
+            }));
+          }
+          Promise.all(pagePromises).then(function(pagesLines){
+            pagesLines.forEach(function(lns){ allLines = allLines.concat(lns); });
+            var headerIdx = 0;
+            for(var i=0; i<allLines.length; i++){
+              var line = allLines[i];
+              var hasText = line.some(function(c){ var v=c.trim(); return v.length>1 && !/^\d+$/.test(v); });
+              var hasNum = line.some(function(c){ return /^\d+$/.test(c.trim()); });
+              if(hasText && (hasNum || i===0)){ headerIdx = i; break; }
+            }
+            var headerRow = allLines[headerIdx] || [];
+            var dataRows = allLines.slice(headerIdx+1);
+            dataRows = dataRows.filter(function(row){ return row.some(function(c){ return c.trim()!==''; }); });
+            if(!dataRows.length){ alert('Nenhuma linha de dados encontrada no PDF.'); return; }
+            var rawRows = [headerRow]; dataRows.forEach(function(row){ rawRows.push(row); });
+            uploadTemp[key] = { rawRows: rawRows, fileName: file.name, wrapEl: wrapEl, isPDF: true };
+            detectAndShowColumns(key, rawRows, wrapEl);
+            var statusEl = wrapEl.querySelector('.file-ok');
+            if(statusEl){ statusEl.style.display = 'block'; statusEl.textContent = '📄 '+file.name+' — '+dataRows.length+' linhas extraídas do PDF'; }
+            wrapEl.classList.add('filled');
+          });
+        }).catch(function(err){ alert('Erro ao processar PDF: '+err.message); console.error(err); });
+      }catch(err){ alert('Erro ao processar PDF: '+err.message); console.error(err); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+ 
+  function detectAndShowColumns(key, rawRows, wrapEl){
+    var headerRow = null;
+    var headerIndex = 0;
+    for(var i=0; i<Math.min(rawRows.length, 20); i++){
+      var row = rawRows[i] || [];
+      var hasText = row.some(function(cell){ var val = String(cell||'').trim(); return val.length > 0 && !/^\d+$/.test(val); });
+      if(hasText){ headerRow = row; headerIndex = i; break; }
+    }
+    if(!headerRow){ headerRow = rawRows[0] || []; headerIndex = 0; }
+    var previewContainer = document.getElementById('preview-'+key);
+    if(!previewContainer) return;
+    previewContainer.className = 'preview-container';
+    var def = FIELD_DEFS[key];
+    var campos = def.campos;
+    var matches = {};
+    var notFound = [];
+    var foundCount = 0;
+    campos.forEach(function(campo){
+      var col = guessColumn(headerRow, campo.patterns);
+      if(col){ matches[campo.key] = col; foundCount++; } else { notFound.push(campo); }
+    });
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">';
+    html += '<div><strong>📊 Análise automática</strong> ';
+    html += '<span class="summary-found">✔ '+foundCount+' campos encontrados</span>';
+    if(notFound.length) html += ' · <span class="summary-notfound">⚠ '+notFound.length+' não localizados</span>';
+    html += '</div>';
+    html += '<button type="button" class="js-confirm-cols" data-key="'+key+'" class="primary" style="padding:4px 12px;font-size:12px;">✅ Confirmar seleção</button>';
+    html += '</div>';
+    html += '<div style="margin-top:6px;">';
+    campos.forEach(function(campo){
+      var found = matches[campo.key] || '';
+      var isFound = found !== '';
+      var statusIcon = isFound ? '✅' : '⚠️';
+      var rowClass = isFound ? 'found' : 'notfound';
+      html += '<div class="maprow '+rowClass+'" style="display:flex;align-items:center;gap:10px;padding:4px 8px;margin-bottom:4px;">';
+      html += '<span class="status-icon">'+statusIcon+'</span>';
+      html += '<span style="min-width:140px;font-weight:'+(campo.required?'600':'400')+';">'+campo.label+(campo.required?' *':'')+'</span>';
+      if(isFound){
+        html += '<span style="color:var(--green);flex:1;">'+escHtml(found)+'</span>';
+        var idx = headerRow.indexOf(found);
+        html += '<input type="checkbox" checked style="display:none;" data-field="'+campo.key+'" data-colidx="'+idx+'" />';
+      } else {
+        html += '<select class="manual-select" data-field="'+campo.key+'" style="flex:1;padding:4px 6px;border:1px solid var(--line-strong);border-radius:4px;font-size:12px;">';
+        html += '<option value="">— selecione —</option>';
+        headerRow.forEach(function(col, idx){
+          var colName = String(col||'').trim() || 'Coluna '+(idx+1);
+          html += '<option value="'+idx+'">'+escHtml(colName)+'</option>';
+        });
+        html += '</select>';
+      }
+      html += '</div>';
+    });
+    html += '</div>';
+    html += '<div style="margin-top:8px;font-size:11px;color:#666;">';
+    html += '<details><summary>📋 Visualizar dados (primeiras 5 linhas)</summary>';
+    html += '<div style="max-height:150px;overflow:auto;border:1px solid #ddd;border-radius:4px;background:#fff;margin-top:4px;">';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:11px;">';
+    html += '<tr style="background:#e3f2fd;font-weight:600;">';
+    html += '<td style="padding:2px 6px;border-bottom:1px solid #ddd;">#</td>';
+    headerRow.forEach(function(col){ html += '<td style="padding:2px 6px;border-bottom:1px solid #ddd;">'+escHtml(String(col||'').trim())+'</td>'; });
+    html += '</tr>';
+    var maxRows = Math.min(rawRows.length, 6);
+    for(var i=headerIndex+1; i<headerIndex+1+maxRows && i<rawRows.length; i++){
+      var row = rawRows[i] || [];
+      html += '<tr><td style="padding:2px 6px;border-bottom:1px solid #eee;color:#888;">'+(i+1)+'</td>';
+      row.forEach(function(cell){
+        var val = String(cell||'').trim();
+        if(val.length > 20) val = val.substring(0,20)+'…';
+        html += '<td style="padding:2px 6px;border-bottom:1px solid #eee;">'+escHtml(val)+'</td>';
+      });
+      html += '</tr>';
+    }
+    html += '</table></div></details></div>';
+    previewContainer.innerHTML = html;
+    var confirmBtn = previewContainer.querySelector('.js-confirm-cols');
+    if(confirmBtn){ confirmBtn.addEventListener('click', function(){ confirmColumns(key); }); }
+    var statusEl = wrapEl.querySelector('.file-ok');
+    if(statusEl){ statusEl.style.display = 'block'; statusEl.textContent = '📄 '+uploadTemp[key].fileName+' — '+foundCount+'/'+campos.length+' campos encontrados'; }
+  }
+ 
+  function confirmColumns(key){
+    var temp = uploadTemp[key];
+    if(!temp){ alert('Nenhum arquivo carregado.'); return; }
+    var rawRows = temp.rawRows;
+    var wrapEl = temp.wrapEl;
+    var previewEl = document.getElementById('preview-'+key);
+    if(!previewEl){ alert('Preview não encontrado.'); return; }
+    var selectedIdx = [];
+    var autoChecks = previewEl.querySelectorAll('input[type=checkbox]:checked');
+    autoChecks.forEach(function(cb){
+      var idx = parseInt(cb.getAttribute('data-colidx'),10);
+      if(!isNaN(idx) && selectedIdx.indexOf(idx)===-1){ selectedIdx.push(idx); }
+    });
+    var manualSelects = previewEl.querySelectorAll('.manual-select');
+    manualSelects.forEach(function(sel){
+      var idx = parseInt(sel.value,10);
+      if(!isNaN(idx) && idx>=0 && selectedIdx.indexOf(idx)===-1){ selectedIdx.push(idx); }
+    });
+    selectedIdx.sort(function(a,b){ return a-b; });
+    if(!selectedIdx.length){ alert('Selecione pelo menos uma coluna.'); return; }
+    var headerRow = getHeaderRow(rawRows);
+    if(!headerRow){ alert('Não foi possível encontrar o cabeçalho.'); return; }
+    var cleanHeaders = [];
+    var seenNames = {};
+    selectedIdx.forEach(function(idx){
+      var raw = String(headerRow[idx]||'').trim() || ('Coluna_'+(idx+1));
+      var name = raw, n=2;
+      while(seenNames.hasOwnProperty(name)){ name = raw+'_'+n; n++; }
+      seenNames[name] = true; cleanHeaders.push(name);
+    });
+    var dataRows = [];
+    var headerIndex = getHeaderIndex(rawRows);
+    for(var i=headerIndex+1; i<rawRows.length; i++){
+      var row = rawRows[i] || [];
+      var hasData = selectedIdx.some(function(idx){ return String(row[idx]||'').trim() !== ''; });
+      if(hasData){
+        var obj = {};
+        cleanHeaders.forEach(function(h,j){ obj[h] = row[selectedIdx[j]] !== undefined ? row[selectedIdx[j]] : ''; });
+        dataRows.push(obj);
+      }
+    }
+    if(!dataRows.length){ alert('Nenhuma linha de dados encontrada.'); return; }
+    state.files[key] = { name: temp.fileName, rows: dataRows, headers: cleanHeaders, allHeaders: headerRow };
+    state.selectedColumns[key] = cleanHeaders;
+    wrapEl.classList.add('filled');
+    var ok = wrapEl.querySelector('.file-ok');
+    if(ok){ ok.style.display = 'block'; ok.textContent = '✓ '+temp.fileName+' — '+dataRows.length+' linhas, '+cleanHeaders.length+' colunas selecionadas'; }
+    previewEl.innerHTML = '';
+    delete uploadTemp[key];
+    renderMapping(key);
+    updateRunButton();
+  }
+ 
+  function getHeaderRow(rawRows){
+    for(var i=0; i<Math.min(rawRows.length, 20); i++){
+      var row = rawRows[i] || [];
+      var hasText = row.some(function(cell){ var val = String(cell||'').trim(); return val.length > 0 && !/^\d+$/.test(val); });
+      if(hasText) return row;
+    }
+    return rawRows[0] || [];
+  }
+  function getHeaderIndex(rawRows){
+    for(var i=0; i<Math.min(rawRows.length, 20); i++){
+      var row = rawRows[i] || [];
+      var hasText = row.some(function(cell){ var val = String(cell||'').trim(); return val.length > 0 && !/^\d+$/.test(val); });
+      if(hasText) return i;
+    }
+    return 0;
+  }
+ 
+  // ============================================================
+  // RENDER MAPPING
+  // ============================================================
+  function renderMapping(key){
+    var def = FIELD_DEFS[key];
+    var f = state.files[key];
+    var container = document.getElementById('map-'+key);
+    if(!container) return;
+    container.innerHTML = '';
+    if(!f) return;
+    var block = document.createElement('div');
+    block.className = 'map-block';
+    block.innerHTML = '<h3>📌 Confirme o mapeamento das colunas</h3><p style="font-size:12px;color:#666;margin-bottom:10px;">Verifique se cada campo está associado à coluna correta.</p>';
+    var campos = def.campos;
+    campos.forEach(function(campo){
+      var row = document.createElement('div');
+      row.className = 'maprow';
+      var isReq = campo.required || false;
+      var span = document.createElement('span');
+      span.textContent = campo.label + (isReq ? ' *' : '');
+      var sel = document.createElement('select');
+      var noneOpt = document.createElement('option');
+      noneOpt.value=''; noneOpt.textContent = isReq ? '— selecione —' : '— não usar —';
+      sel.appendChild(noneOpt);
+      f.headers.forEach(function(h){
+        var o = document.createElement('option');
+        o.value = h; o.textContent = h;
+        sel.appendChild(o);
+      });
+      var guessed = guessColumn(f.headers, campo.patterns);
+      if(guessed) sel.value = guessed;
+      state.mapping[key][campo.key] = sel.value;
+      sel.addEventListener('change', function(){
+        state.mapping[key][campo.key] = sel.value;
+        updateRunButton();
+      });
+      row.appendChild(span); row.appendChild(sel);
+      block.appendChild(row);
+    });
+    if(key === 'faltas'){
+      var modeWrap = document.createElement('div');
+      modeWrap.innerHTML =
+        '<div class="radiorow" style="margin-top:8px;">' +
+        '<label><input type="radio" name="faltas-mode-'+key+'" value="sum" checked> Somar coluna de faltas</label>' +
+        '<label><input type="radio" name="faltas-mode-'+key+'" value="count"> Contar 1 falta por linha</label>' +
+        '</div><div id="faltas-mode-extra-'+key+'"></div>';
+      block.appendChild(modeWrap);
+      state.mapping.faltas._mode = 'sum';
+      var extra = modeWrap.querySelector('#faltas-mode-extra-'+key);
+      function renderExtra(){
+        var mode = modeWrap.querySelector('input[name="faltas-mode-'+key+'"]:checked').value;
+        state.mapping.faltas._mode = mode;
+        extra.innerHTML = '';
+        var row = document.createElement('div');
+        row.className = 'maprow';
+        var span = document.createElement('span');
+        var sel = document.createElement('select');
+        var noneOpt = document.createElement('option'); noneOpt.value=''; noneOpt.textContent='— selecione —';
+        sel.appendChild(noneOpt);
+        f.headers.forEach(function(h){ var o=document.createElement('option'); o.value=h; o.textContent=h; sel.appendChild(o); });
+        if(mode==='sum'){
+          span.textContent = 'Coluna de faltas *';
+          var g = guessColumn(f.headers, ['falta','faltas','qtd','quantidade','dias']);
+          if(g) sel.value = g;
+          state.mapping.faltas.faltasCol = sel.value;
+          sel.addEventListener('change', function(){ state.mapping.faltas.faltasCol = sel.value; updateRunButton(); });
+        } else {
+          span.textContent = 'Coluna de tipo (opcional)';
+          state.mapping.faltas.tipoCol = '';
+          sel.addEventListener('change', function(){ state.mapping.faltas.tipoCol = sel.value; renderFilterValue(); });
+        }
+        row.appendChild(span); row.appendChild(sel);
+        extra.appendChild(row);
+        if(mode==='count') renderFilterValue();
+        updateRunButton();
+        function renderFilterValue(){
+          var old = extra.querySelector('.filterval'); if(old) old.remove();
+          var r2 = document.createElement('div');
+          r2.className = 'maprow filterval';
+          var s2 = document.createElement('span');
+          s2.textContent = 'Valor que representa falta (opcional)';
+          var inp = document.createElement('input');
+          inp.type='text'; inp.placeholder='Deixe em branco para contar todas';
+          inp.addEventListener('input', function(){ state.mapping.faltas.tipoValue = inp.value; });
+          r2.appendChild(s2); r2.appendChild(inp);
+          extra.appendChild(r2);
+        }
+      }
+      modeWrap.querySelectorAll('input[name="faltas-mode-'+key+'"]').forEach(function(r){ r.addEventListener('change', renderExtra); });
+      renderExtra();
+    }
+    container.appendChild(block);
+  }
+ 
+  function updateRunButton(){
+    var btn = document.getElementById('btn-run');
+    if(!btn) return;
+    var ok = true;
+    ['efetivo','faltas','previa'].forEach(function(k){
+      var def = FIELD_DEFS[k];
+      if(!state.files[k]) { ok = false; return; }
+      def.campos.forEach(function(campo){
+        if(campo.required && !state.mapping[k][campo.key]) ok = false;
+      });
+      if(k==='faltas' && state.mapping.faltas._mode==='sum' && !state.mapping.faltas.faltasCol) ok = false;
+    });
+    btn.disabled = !ok;
+  }
+ 
+  // Inicializar upload zones
+  ['efetivo','faltas','previa'].forEach(function(k){
+    var el = document.getElementById('up-'+k);
+    if(el) el.appendChild(buildUpzone(k, {efetivo:'Arquivo do efetivo', faltas:'Controle de faltas', previa:'Prévia de pagamento'}[k], false));
+  });
+  var upBen = document.getElementById('up-beneficios');
+  if(upBen) upBen.appendChild(buildUpzone('beneficios', 'Prévia de benefícios', true));
+  updateRunButton();
+ 
+  // ============================================================
+  // OCORRÊNCIAS
+  // ============================================================
+  function renderOcorrencias(){
+    var list = document.getElementById('ocorrencias-list');
+    if(!list) return;
+    if(!state.ocorrencias.length){ list.innerHTML = '<div class="empty">Nenhuma ocorrência cadastrada.</div>'; return; }
+    var html = '<div style="overflow-x:auto;"><table><thead><tr><th>Matrícula</th><th>Tipo</th><th>Observação</th><th>Ações</th></tr></thead><tbody>';
+    state.ocorrencias.forEach(function(o, i){
+      html += '<tr><td>'+escHtml(o.matricula)+'</td><td>'+escHtml(o.tipo)+'</td><td>'+escHtml(o.obs)+'</td>'+
+              '<td><button class="danger js-remove-oc" data-idx="'+i+'">✕</button></td></tr>';
+    });
+    html += '</tbody></table></div>';
+    list.innerHTML = html;
+    list.querySelectorAll('.js-remove-oc').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        state.ocorrencias.splice(parseInt(btn.getAttribute('data-idx'),10), 1);
+        renderOcorrencias();
+      });
+    });
+  }
+ 
+  document.getElementById('btn-add-ocorrencia').addEventListener('click', function(){
+    var mat = document.getElementById('oc-matricula').value.trim();
+    var tipo = document.getElementById('oc-tipo').value;
+    var obs = document.getElementById('oc-obs').value.trim();
+    if(!mat){ alert('Informe a matrícula.'); return; }
+    state.ocorrencias.push({ matricula: mat, tipo: tipo, obs: obs });
+    document.getElementById('oc-matricula').value = '';
+    document.getElementById('oc-obs').value = '';
+    renderOcorrencias();
+  });
+ 
+  document.getElementById('btn-to-2-back-oc').onclick = function(){ goStep(2); };
+  document.getElementById('btn-to-4').onclick = function(){
+    if(!state.results){ alert('Execute a conferência primeiro.'); return; }
+    goStep(4);
+  };
+ 
+  // ============================================================
+  // EXECUTAR CONFERÊNCIA (COM PERÍODO PARA FALTAS)
+  // ============================================================
+  document.getElementById('btn-run').addEventListener('click', runAudit);
+ 
+  function runAudit(){
+    var allProcessed = true, missing = [];
+    ['efetivo','faltas','previa'].forEach(function(k){
+      if(!state.files[k]) { allProcessed = false; missing.push(k); }
+    });
+    if(!allProcessed){ alert('Por favor, processe o(s) arquivo(s): '+missing.join(', ')+'.'); return; }
+    var allMapped = true;
+    ['efetivo','faltas','previa'].forEach(function(k){
+      var def = FIELD_DEFS[k];
+      def.campos.forEach(function(campo){
+        if(campo.required && !state.mapping[k][campo.key]) allMapped = false;
+      });
+      if(k==='faltas' && state.mapping.faltas._mode==='sum' && !state.mapping.faltas.faltasCol) allMapped = false;
+    });
+    if(!allMapped){ alert('Complete o mapeamento das colunas obrigatórias (campos com *).'); return; }
+ 
+    var efetivoDef = state.mapping.efetivo;
+    var previaDef = state.mapping.previa;
+    var faltasDef = state.mapping.faltas;
+    var benefDef = state.mapping.beneficios;
+ 
+    // Efetivo
+    var efetivoMap = {};
+    state.files.efetivo.rows.forEach(function(r){
+      var mat = normMat(r[efetivoDef.matricula]);
+      if(!mat) return;
+      efetivoMap[mat] = {
+        nome: efetivoDef.nome ? String(r[efetivoDef.nome]||'').trim() : '',
+        situacao: String(r[efetivoDef.situacao]||'').trim(),
+        salario: efetivoDef.salario ? parseFloat(r[efetivoDef.salario]) || 0 : 0
+      };
+    });
+ 
+    // Faltas com período
+    var faltasMap = {};
+    var fRows = state.files.faltas.rows;
+    var dataInicio = document.getElementById('faltas-data-inicio')?.value;
+    var dataFim = document.getElementById('faltas-data-fim')?.value;
+    var dataCol = faltasDef.data_falta || null;
+    function isInPeriod(dateStr) {
+      if(!dateStr) return true;
+      var dataFalta = parseDate(String(dateStr).trim());
+      if(!dataFalta) return true;
+      if(dataInicio && dataFim) {
+        var inicio = new Date(dataInicio);
+        var fim = new Date(dataFim);
+        fim.setHours(23,59,59);
+        return dataFalta >= inicio && dataFalta <= fim;
+      }
+      return true;
+    }
+    if(faltasDef._mode === 'sum'){
+      fRows.forEach(function(r){
+        var mat = normMat(r[faltasDef.matricula]);
+        if(!mat) return;
+        if(dataCol && !isInPeriod(r[dataCol])) return;
+        var v = parseFloat(r[faltasDef.faltasCol]);
+        if(isNaN(v)) v = 0;
+        faltasMap[mat] = (faltasMap[mat]||0) + v;
+      });
+    } else {
+      fRows.forEach(function(r){
+        var mat = normMat(r[faltasDef.matricula]);
+        if(!mat) return;
+        if(dataCol && !isInPeriod(r[dataCol])) return;
+        if(faltasDef.tipoCol && faltasDef.tipoValue){
+          var cell = String(r[faltasDef.tipoCol]||'').toLowerCase().trim();
+          if(cell.indexOf(faltasDef.tipoValue.toLowerCase().trim()) === -1) return;
+        }
+        faltasMap[mat] = (faltasMap[mat]||0) + 1;
+      });
+    }
+ 
+    // Prévia
+    var previaMap = {};
+    state.files.previa.rows.forEach(function(r){
+      var mat = normMat(r[previaDef.matricula]);
+      if(!mat) return;
+      var faltasVal = previaDef.faltas ? (parseFloat(r[previaDef.faltas]) || 0) : 0;
+      previaMap[mat] = {
+        nome: previaDef.nome ? String(r[previaDef.nome]||'').trim() : '',
+        faltas: faltasVal,
+        salario_base: previaDef.salario_base ? parseFloat(r[previaDef.salario_base]) || 0 : 0,
+        he_50: previaDef.he_50 ? parseFloat(r[previaDef.he_50]) || 0 : 0,
+        he_100: previaDef.he_100 ? parseFloat(r[previaDef.he_100]) || 0 : 0,
+        adicional_noturno: previaDef.adicional_noturno ? parseFloat(r[previaDef.adicional_noturno]) || 0 : 0,
+        insalubridade: previaDef.insalubridade ? String(r[previaDef.insalubridade]||'').trim() : '',
+        periculosidade: previaDef.periculosidade ? String(r[previaDef.periculosidade]||'').trim() : '',
+        descontos: previaDef.descontos ? parseFloat(r[previaDef.descontos]) || 0 : 0,
+        inss: previaDef.inss ? parseFloat(r[previaDef.inss]) || 0 : 0,
+        irrf: previaDef.irrf ? parseFloat(r[previaDef.irrf]) || 0 : 0,
+        salario_liquido: previaDef.salario_liquido ? parseFloat(r[previaDef.salario_liquido]) || 0 : 0
+      };
+    });
+ 
+    // Benefícios
+    var benefMap = null;
+    if(state.files.beneficios && benefDef.matricula){
+      benefMap = {};
+      state.files.beneficios.rows.forEach(function(r){
+        var mat = normMat(r[benefDef.matricula]);
+        if(!mat) return;
+        benefMap[mat] = {
+          vt: benefDef.vt ? String(r[benefDef.vt]||'').trim() : '',
+          quantidade_passagens: benefDef.quantidade_passagens ? parseFloat(r[benefDef.quantidade_passagens]) || 0 : 0,
+          valor_vt: benefDef.valor_vt ? parseFloat(r[benefDef.valor_vt]) || 0 : 0,
+          va: benefDef.va ? String(r[benefDef.va]||'').trim() : '',
+          vr: benefDef.vr ? String(r[benefDef.vr]||'').trim() : '',
+          plano_saude: benefDef.plano_saude ? String(r[benefDef.plano_saude]||'').trim() : '',
+          plano_odontologico: benefDef.plano_odontologico ? String(r[benefDef.plano_odontologico]||'').trim() : '',
+          seguro_vida: benefDef.seguro_vida ? String(r[benefDef.seguro_vida]||'').trim() : '',
+          outros_beneficios: benefDef.outros_beneficios ? String(r[benefDef.outros_beneficios]||'').trim() : ''
+        };
+      });
+    }
+ 
+    // Ocorrências
+    var ocorrenciasMap = {};
+    state.ocorrencias.forEach(function(o){
+      var mat = normMat(o.matricula);
+      if(!mat) return;
+      ocorrenciasMap[mat] = ocorrenciasMap[mat] || [];
+      ocorrenciasMap[mat].push(o);
+    });
+ 
+    // Divergências
+    var divergencias = [];
+    var divCounter = 0;
+    function addDiv(matricula, nome, modulo, campo, esperado, encontrado, gravidade, impacto, acao, baseRef){
+      divCounter++;
+      var codigo = 'DIV-'+state.confId+'-'+String(divCounter).padStart(3,'0');
+      var ocorr = ocorrenciasMap[matricula] || [];
+      divergencias.push({
+        codigo: codigo, matricula: matricula, nome: nome || '', modulo: modulo, campo: campo || '',
+        baseReferencia: baseRef || 'Efetivo Atualizado', esperado: esperado || '', encontrado: encontrado || '',
+        impacto: impacto || 'Verificar pagamento', gravidade: gravidade || 'Média',
+        acao: acao || 'Corrigir antes do fechamento', status: 'Aberta', ocorrencias: ocorr
+      });
+    }
+ 
+    // Regras
+    if(state.settings.chk_prev_nao_efetivo){
+      Object.keys(previaMap).forEach(function(mat){
+        var p = previaMap[mat];
+        if(!efetivoMap[mat]) addDiv(mat, p.nome, 'Pagamento', 'Matrícula', 'Existente', 'Não localizado', 'Alta', 'Colaborador recebendo pagamento sem cadastro', 'Verificar inclusão no efetivo', 'Efetivo');
+      });
+    }
+    if(state.settings.chk_situacao_pagamento){
+      Object.keys(previaMap).forEach(function(mat){
+        var p = previaMap[mat];
+        var e = efetivoMap[mat];
+        if(e && !isAtivo(e.situacao)) addDiv(mat, p.nome||e.nome, 'Pagamento', 'Situação', 'Ativo', e.situacao, 'Alta', 'Colaborador inativo recebendo pagamento', 'Validar desligamento e retirar da folha', 'Efetivo');
+      });
+    }
+    if(state.settings.chk_faltas_divergencia){
+      Object.keys(faltasMap).forEach(function(mat){
+        var p = previaMap[mat];
+        if(p && faltasMap[mat] !== p.faltas) addDiv(mat, p.nome||'', 'Faltas', 'Quantidade de faltas', String(faltasMap[mat]), String(p.faltas), 'Alta', 'Faltas lançadas na prévia não conferem com o controle', 'Ajustar faltas na prévia', 'Controle de Faltas');
+      });
+    }
+    if(state.settings.chk_ativo_sem_pagamento){
+      Object.keys(efetivoMap).forEach(function(mat){
+        var e = efetivoMap[mat];
+        if(isAtivo(e.situacao) && !previaMap[mat]) addDiv(mat, e.nome, 'Pagamento', 'Presença na prévia', 'Receber pagamento', 'Não lançado', 'Alta', 'Colaborador ativo sem pagamento na prévia', 'Incluir na prévia de pagamento', 'Efetivo');
+      });
+    }
+    if(benefMap && state.settings.chk_benef_nao_efetivo){
+      Object.keys(benefMap).forEach(function(mat){
+        var b = benefMap[mat];
+        var hasVal = (b.vt && b.vt!=='0') || (b.va && b.va!=='0') || (b.vr && b.vr!=='0');
+        if(!efetivoMap[mat] && hasVal) addDiv(mat, '', 'Benefícios', 'Cadastro', 'Existente', 'Não localizado', 'Alta', 'Benefício lançado para colaborador sem cadastro', 'Verificar cadastro do colaborador', 'Efetivo');
+      });
+    }
+    if(benefMap && state.settings.chk_benef_situacao){
+      Object.keys(benefMap).forEach(function(mat){
+        var b = benefMap[mat];
+        var hasVal = (b.vt && b.vt!=='0') || (b.va && b.va!=='0') || (b.vr && b.vr!=='0');
+        var e = efetivoMap[mat];
+        if(e && !isAtivo(e.situacao) && hasVal) addDiv(mat, e.nome, 'Benefícios', 'Situação', 'Ativo', e.situacao, 'Média', 'Benefício lançado para colaborador inativo', 'Validar e cancelar benefício', 'Efetivo');
+      });
+    }
+    if(benefMap && state.settings.chk_benef_sem_lancamento){
+      Object.keys(efetivoMap).forEach(function(mat){
+        var e = efetivoMap[mat];
+        if(isAtivo(e.situacao) && !benefMap[mat]) addDiv(mat, e.nome, 'Benefícios', 'Lançamento de benefícios', 'Receber benefícios', 'Não lançado', 'Média', 'Colaborador ativo sem lançamento de benefícios', 'Verificar elegibilidade e incluir', 'Efetivo');
+      });
+    }
+    if(benefMap && state.settings.chk_vt_nao_optante){
+      Object.keys(ocorrenciasMap).forEach(function(mat){
+        var ocorrs = ocorrenciasMap[mat];
+        var isNaoOptante = ocorrs.some(function(o){ return o.tipo.indexOf('não optante')>-1 || o.tipo.indexOf('não opt')>-1; });
+        if(isNaoOptante && benefMap[mat] && benefMap[mat].vt && benefMap[mat].vt!=='0'){
+          var e = efetivoMap[mat];
+          addDiv(mat, e?e.nome:'', 'Benefícios', 'Vale Transporte', 'Não optante', 'VT lançado', 'Alta', 'VT lançado para colaborador não optante (conforme ocorrência)', 'Excluir VT da prévia', 'Ocorrência');
+        }
+      });
+    }
+ 
+    // Estatísticas
+    var totalConferidos = Object.keys(efetivoMap).length;
+    var matsComDiv = {};
+    divergencias.forEach(function(d){ matsComDiv[d.matricula]=true; });
+    var comDiv = Object.keys(matsComDiv).length;
+    var semDiv = totalConferidos - comDiv;
+    var pctConf = totalConferidos ? Math.round((semDiv/totalConferidos)*1000)/10 : 0;
+    var altas = divergencias.filter(function(d){ return d.gravidade==='Alta'; }).length;
+    var medias = divergencias.filter(function(d){ return d.gravidade==='Média'; }).length;
+    var baixas = divergencias.filter(function(d){ return d.gravidade==='Baixa'; }).length;
+    var statusConferencia = 'Aprovada';
+    if(altas > 0) statusConferencia = 'Reprovada';
+    else if(divergencias.length > 0) statusConferencia = 'Aprovada com ressalvas';
+ 
+    state.results = {
+      id: state.confId, meta: state.meta, geradoEm: new Date().toISOString(),
+      totalConferidos: totalConferidos, semDivergencia: semDiv, comDivergencia: comDiv,
+      pctConformidade: pctConf, altas: altas, medias: medias, baixas: baixas,
+      statusConferencia: statusConferencia, divergencias: divergencias,
+      ocorrencias: state.ocorrencias.slice()
+    };
+    state.treatments = {};
+    divergencias.forEach(function(d){
+      state.treatments[d.codigo] = {
+        codigo: d.codigo, responsavel: state.meta.responsavel || '', causa: '',
+        acaoCorretiva: d.acao || '', prazo: '', evidencia: '', status: 'Aberta'
+      };
+    });
+    saveHistory(state.results);
+    renderResults();
+    goStep(4);
+    renderOcorrencias();
+  }
+ 
+  // ============================================================
+  // SALVAR HISTÓRICO
+  // ============================================================
+  function saveHistory(result){
+    var idx = storageGet('index') || [];
+    idx.unshift({
+      id: result.id, contrato: result.meta.contrato, competencia: result.meta.competencia,
+      unidade: result.meta.unidade || '', responsavel: result.meta.responsavel,
+      geradoEm: result.geradoEm, total: result.totalConferidos,
+      comDivergencia: result.comDivergencia, status: result.statusConferencia
+    });
+    storageSet('index', idx);
+    storageSet('conf_'+result.id, result);
+    storageSet('treatments_'+result.id, state.treatments);
+  }
+ 
+  function renderHistory(){
+    var wrap = document.getElementById('history-list');
+    if(!wrap) return;
+    var idx = storageGet('index') || [];
+    if(!idx.length){ wrap.innerHTML = '<div class="empty">Nenhuma conferência salva.</div>'; return; }
+    var html = '';
+    idx.forEach(function(item){
+      var date = new Date(item.geradoEm);
+      var stClass = { 'Aprovada':'aprovada', 'Aprovada com ressalvas':'ressalvas', 'Reprovada':'reprovada' }[item.status] || 'ressalvas';
+      html += '<div class="histrow">' +
+        '<div><div class="l">'+escHtml(item.contrato)+' — '+escHtml(item.competencia)+'</div>' +
+        '<div class="r">'+item.id+' · '+item.total+' colaboradores · '+item.comDivergencia+' divergências · '+date.toLocaleDateString('pt-BR')+'</div></div>' +
+        '<div style="display:flex;gap:8px;align-items:center;"><span class="status-badge '+stClass+'">'+item.status+'</span><button class="js-open-hist" data-id="'+item.id+'">Abrir</button></div></div>';
+    });
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.js-open-hist').forEach(function(btn){
+      btn.addEventListener('click', function(){ openHistory(btn.getAttribute('data-id')); });
+    });
+  }
+ 
+  function openHistory(id){
+    var result = storageGet('conf_'+id);
+    if(!result){ alert('Conferência não encontrada.'); return; }
+    state.results = result; state.confId = result.id;
+    var treatments = storageGet('treatments_'+id);
+    if(treatments) state.treatments = treatments;
+    renderResults(); goStep(4);
+  }
+ 
+  // ============================================================
+  // RENDER RESULTS COM RESUMO DETALHADO E ABAS
+  // ============================================================
+  function renderResults(){
+    var r = state.results;
+    if(!r) return;
+    var wrap = document.getElementById('results-wrap');
+    if(!wrap) return;
+    var fileBase = r.meta.competencia.replace('-','_')+'_'+slug(r.meta.contrato)+'_'+r.id;
+ 
+    var html = '';
+    html += '<div class="card">';
+    html += '<div class="toolbar">';
+    html += '<div><h2 style="margin-bottom:2px">'+escHtml(r.meta.contrato)+(r.meta.unidade?' — '+escHtml(r.meta.unidade):'')+'</h2>';
+    html += '<span class="conf-id">'+r.id+'</span> ';
+    html += '<span style="color:var(--text-3);font-size:12px;margin-left:8px">Competência '+r.meta.competencia+' · Responsável: '+escHtml(r.meta.responsavel)+'</span>';
+    html += '<br><span class="status-badge '+{ 'Aprovada':'aprovada','Aprovada com ressalvas':'ressalvas','Reprovada':'reprovada' }[r.statusConferencia]+'">'+r.statusConferencia+'</span>';
+    html += '</div>';
+    html += '<div style="display:flex;gap:8px;flex-wrap:wrap;">';
+    html += '<button id="btn-export-xlsx" class="success">📥 Exportar Excel</button>';
+    html += '<button id="btn-print" class="primary">🖨️ Imprimir</button>';
+    html += '<button id="btn-reprocess" class="warning">🔄 Reprocessar</button>';
+    html += '<button id="btn-new" class="ghost">+ Nova conferência</button>';
+    html += '</div></div>';
+ 
+    // RESUMO DETALHADO
+    html += '<div style="background:var(--card);border:2px solid var(--navy);border-radius:var(--radius);padding:20px 24px;margin-bottom:18px;">';
+    html += '<h3 style="color:var(--navy);margin:0 0 12px;font-size:16px;">📋 RESUMO DA CONFERÊNCIA</h3>';
+    html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">';
+    html += '<div><span style="color:var(--text-3);font-size:11px;">CONFERÊNCIA</span><br><strong>'+escHtml(r.meta.contrato)+'</strong></div>';
+    html += '<div><span style="color:var(--text-3);font-size:11px;">COMPETÊNCIA</span><br><strong>'+escHtml(r.meta.competencia)+'</strong></div>';
+    html += '<div><span style="color:var(--text-3);font-size:11px;">RESPONSÁVEL</span><br><strong>'+escHtml(r.meta.responsavel)+'</strong></div></div>';
+    html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">';
+    html += '<div><span style="color:var(--text-3);font-size:11px;">UNIDADE</span><br><strong>'+(r.meta.unidade?escHtml(r.meta.unidade):'Não informada')+'</strong></div>';
+    html += '<div><span style="color:var(--text-3);font-size:11px;">TIPO</span><br><strong>'+({pagamento:'Prévia de Pagamento', beneficios:'Prévia de Benefícios', ambos:'Pagamento + Benefícios'}[r.meta.tipo]||r.meta.tipo)+'</strong></div>';
+    html += '<div><span style="color:var(--text-3);font-size:11px;">DATA</span><br><strong>'+new Date(r.geradoEm).toLocaleString('pt-BR')+'</strong></div></div>';
+    html += '<div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-bottom:12px;">';
+    html += '<div><span style="color:var(--text-3);font-size:11px;">STATUS</span><br><span class="status-badge '+{ 'Aprovada':'aprovada','Aprovada com ressalvas':'ressalvas','Reprovada':'reprovada' }[r.statusConferencia]+'">'+r.statusConferencia+'</span></div>';
+    html += '<div><span style="color:var(--text-3);font-size:11px;">OBSERVAÇÕES</span><br><strong>'+(r.meta.obs?escHtml(r.meta.obs):'Nenhuma observação')+'</strong></div></div>';
+    html += '<hr style="margin:12px 0;border:none;border-top:1px dashed var(--line-strong);">';
+    html += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;">';
+    html += '<div style="text-align:center;padding:8px;background:var(--bg);border-radius:6px;"><span style="color:var(--text-3);font-size:10px;text-transform:uppercase;">Total Conferidos</span><br><span style="font-size:22px;font-weight:700;color:var(--navy);">'+r.totalConferidos+'</span></div>';
+    html += '<div style="text-align:center;padding:8px;background:var(--green-bg);border-radius:6px;"><span style="color:var(--text-3);font-size:10px;text-transform:uppercase;">✅ Sem Divergência</span><br><span style="font-size:22px;font-weight:700;color:var(--green);">'+r.semDivergencia+'</span></div>';
+    html += '<div style="text-align:center;padding:8px;background:var(--red-bg);border-radius:6px;"><span style="color:var(--text-3);font-size:10px;text-transform:uppercase;">❌ Com Divergência</span><br><span style="font-size:22px;font-weight:700;color:var(--red);">'+r.comDivergencia+'</span></div>';
+    html += '<div style="text-align:center;padding:8px;background:var(--amber-bg);border-radius:6px;"><span style="color:var(--text-3);font-size:10px;text-transform:uppercase;">📊 Conformidade</span><br><span style="font-size:22px;font-weight:700;color:var(--amber);">'+r.pctConformidade+'%</span></div></div>';
+    html += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;">';
+    html += '<div style="text-align:center;padding:6px;background:var(--red-bg);border-radius:6px;"><span style="color:var(--text-3);font-size:10px;text-transform:uppercase;">🔴 Críticas / Altas</span><br><span style="font-size:18px;font-weight:700;color:var(--red);">'+(r.altas||0)+'</span></div>';
+    html += '<div style="text-align:center;padding:6px;background:var(--amber-bg);border-radius:6px;"><span style="color:var(--text-3);font-size:10px;text-transform:uppercase;">🟡 Médias</span><br><span style="font-size:18px;font-weight:700;color:var(--amber);">'+(r.medias||0)+'</span></div>';
+    html += '<div style="text-align:center;padding:6px;background:var(--green-bg);border-radius:6px;"><span style="color:var(--text-3);font-size:10px;text-transform:uppercase;">🟢 Baixas</span><br><span style="font-size:18px;font-weight:700;color:var(--green);">'+(r.baixas||0)+'</span></div></div>';
+    if(r.ocorrencias && r.ocorrencias.length){
+      html += '<div style="margin-top:10px;padding:8px 12px;background:#e3f2fd;border-radius:6px;border-left:4px solid #0d47a1;">';
+      html += '<span style="font-size:11px;color:#0d47a1;font-weight:600;">📋 OCORRÊNCIAS CONSIDERADAS:</span> ';
+      html += '<span style="font-size:11px;color:#0d47a1;">'+r.ocorrencias.map(function(o){ return escHtml(o.matricula)+' ('+escHtml(o.tipo)+')'; }).join(' • ')+'</span></div>';
+    }
+    if(r.statusConferencia === 'Reprovada'){
+      html += '<div style="margin-top:10px;padding:8px 12px;background:var(--red-bg);border-radius:6px;border-left:4px solid var(--red);">';
+      html += '<span style="font-size:12px;color:var(--red);font-weight:700;">🚨 RECOMENDAÇÃO:</span> ';
+      html += '<span style="font-size:12px;color:var(--red);">Corrija as divergências críticas ANTES do fechamento da folha.</span></div>';
+    } else if(r.statusConferencia === 'Aprovada com ressalvas'){
+      html += '<div style="margin-top:10px;padding:8px 12px;background:var(--amber-bg);border-radius:6px;border-left:4px solid var(--amber);">';
+      html += '<span style="font-size:12px;color:var(--amber);font-weight:700;">⚠️ RECOMENDAÇÃO:</span> ';
+      html += '<span style="font-size:12px;color:var(--amber);">Existem divergências que devem ser corrigidas, mas não impedem o fechamento.</span></div>';
+    } else {
+      html += '<div style="margin-top:10px;padding:8px 12px;background:var(--green-bg);border-radius:6px;border-left:4px solid var(--green);">';
+      html += '<span style="font-size:12px;color:var(--green);font-weight:700;">✅ RECOMENDAÇÃO:</span> ';
+      html += '<span style="font-size:12px;color:var(--green);">Conferência aprovada. Nenhuma divergência crítica encontrada.</span></div>';
+    }
+    html += '</div>';
+ 
+    // Cards rápidos
+    html += '<div class="cards4" style="margin-bottom:14px;">';
+    html += '<div class="metric"><div class="lbl">Total conferidos</div><div class="val">'+r.totalConferidos+'</div></div>';
+    html += '<div class="metric ok"><div class="lbl">✅ Sem divergência</div><div class="val">'+r.semDivergencia+'</div></div>';
+    html += '<div class="metric bad"><div class="lbl">❌ Com divergência</div><div class="val">'+r.comDivergencia+'</div></div>';
+    html += '<div class="metric"><div class="lbl">Conformidade</div><div class="val">'+r.pctConformidade+'%</div></div></div>';
+    if(r.altas || r.medias || r.baixas){
+      html += '<div class="grid3" style="margin-bottom:14px;">';
+      html += '<div class="metric bad"><div class="lbl">🟠 Altas</div><div class="val">'+r.altas+'</div></div>';
+      html += '<div class="metric warn"><div class="lbl">🟡 Médias</div><div class="val">'+r.medias+'</div></div>';
+      html += '<div class="metric ok"><div class="lbl">🟢 Baixas</div><div class="val">'+r.baixas+'</div></div></div>';
+    }
+    if(r.meta.obs) html += '<div class="warn-box">📝 '+escHtml(r.meta.obs)+'</div>';
+    if(r.ocorrencias && r.ocorrencias.length){
+      html += '<div class="warn-box" style="background:#e3f2fd;border-color:#90caf9;color:#0d47a1;">📋 Ocorrências consideradas: '+r.ocorrencias.map(function(o){ return escHtml(o.matricula)+' ('+escHtml(o.tipo)+')'; }).join(', ')+'</div>';
+    }
+ 
+    // ABAS
+    html += '<div style="display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap;">';
+    html += '<button class="tab-btn active" data-tab="divergencias" style="border-bottom-color:var(--navy);font-weight:600;color:var(--navy);">❌ Divergências ('+r.divergencias.length+')</button>';
+    html += '<button class="tab-btn" data-tab="ok" style="border-bottom-color:transparent;font-weight:400;color:var(--text-3);">✅ Sem Divergência ('+r.semDivergencia+')</button></div>';
+    html += '<div id="tab-divergencias" class="tab-content" style="display:block;">';
+    html += '<div class="filters">';
+    html += '<select id="filter-modulo"><option value="">Todos os módulos</option><option>Pagamento</option><option>Faltas</option><option>Benefícios</option></select>';
+    html += '<select id="filter-gravidade"><option value="">Todas gravidades</option><option>Alta</option><option>Média</option><option>Baixa</option></select>';
+    html += '<select id="filter-status"><option value="">Todos status</option><option>Aberta</option><option>Em tratamento</option><option>Concluída</option></select>';
+    html += '<input type="text" id="filter-search" placeholder="🔍 Matrícula ou nome..." /></div>';
+    html += '<div id="table-wrap"></div></div>';
+    html += '<div id="tab-ok" class="tab-content" style="display:none;">';
+    html += '<div style="margin-bottom:10px;"><input type="text" id="filter-ok-search" placeholder="🔍 Buscar por nome ou matrícula..." style="width:100%;max-width:300px;padding:6px 10px;border:1px solid var(--line-strong);border-radius:4px;font-size:12px;" /></div>';
+    html += '<div id="table-ok-wrap"></div></div></div>';
+    wrap.innerHTML = html;
+ 
+    // Funções de tabela
+    function renderTableDivergencias(){
+      var mF = document.getElementById('filter-modulo').value;
+      var gF = document.getElementById('filter-gravidade').value;
+      var sF = document.getElementById('filter-status').value;
+      var search = (document.getElementById('filter-search').value||'').toLowerCase();
+      var rows = r.divergencias.filter(function(d){
+        var match = (!mF || d.modulo===mF) && (!gF || d.gravidade===gF);
+        if(sF){ match = match && (state.treatments[d.codigo] ? state.treatments[d.codigo].status === sF : sF==='Aberta'); }
+        if(search){ match = match && (String(d.matricula).toLowerCase().indexOf(search)>-1 || d.nome.toLowerCase().indexOf(search)>-1); }
+        return match;
+      });
+      var tw = document.getElementById('table-wrap');
+      if(!tw) return;
+      if(!rows.length){
+        tw.innerHTML = '<div class="empty">'+(r.divergencias.length ? 'Nenhuma divergência com esse filtro.' : '✅ Nenhuma divergência encontrada — tudo conferido.')+'</div>';
+        return;
+      }
+      var t = '<table><thead><tr><th>Código</th><th>Matrícula</th><th>Nome</th><th>Módulo</th><th>Campo</th><th>Esperado</th><th>Encontrado</th><th>Gravidade</th><th>Status</th><th>Ações</th></tr></thead><tbody>';
+      rows.forEach(function(d){
+        var treat = state.treatments[d.codigo] || { status:'Aberta' };
+        var stClass = { 'Aberta':'aberta', 'Em tratamento':'andamento', 'Concluída':'concluida' }[treat.status] || 'aberta';
+        t += '<tr><td><span class="conf-id">'+d.codigo+'</span></td><td>'+escHtml(d.matricula)+'</td><td>'+escHtml(d.nome)+'</td>'+
+             '<td>'+escHtml(d.modulo)+'</td><td>'+escHtml(d.campo)+'</td><td>'+escHtml(d.esperado)+'</td><td>'+escHtml(d.encontrado)+'</td>'+
+             '<td><span class="tag '+d.gravidade.toLowerCase().replace('é','e')+'">'+d.gravidade+'</span></td>'+
+             '<td><span class="status-badge '+stClass+'">'+treat.status+'</span></td>'+
+             '<td><button class="primary js-tratar" data-cod="'+d.codigo+'" style="padding:4px 10px;font-size:11px;">Tratar</button></td></tr>';
+      });
+      t += '</tbody></table>';
+      tw.innerHTML = t;
+      tw.querySelectorAll('.js-tratar').forEach(function(btn){
+        btn.addEventListener('click', function(){ abrirTratamento(btn.getAttribute('data-cod')); });
+      });
+    }
+ 
+    function renderTableOk(){
+      var tw = document.getElementById('table-ok-wrap');
+      if(!tw) return;
+      var matsComDiv = {};
+      r.divergencias.forEach(function(d){ matsComDiv[d.matricula]=true; });
+      var efetivoDef = state.mapping.efetivo;
+      var colaboradoresOK = [];
+      if(state.files.efetivo && efetivoDef.matricula){
+        state.files.efetivo.rows.forEach(function(row){
+          var mat = normMat(row[efetivoDef.matricula]);
+          if(mat && !matsComDiv[mat]){
+            colaboradoresOK.push({
+              matricula: mat,
+              nome: efetivoDef.nome ? String(row[efetivoDef.nome]||'').trim() : '',
+              situacao: efetivoDef.situacao ? String(row[efetivoDef.situacao]||'').trim() : '',
+              salario: efetivoDef.salario ? parseFloat(row[efetivoDef.salario]) || 0 : 0
+            });
+          }
+        });
+      }
+      colaboradoresOK.sort(function(a,b){ return a.nome.localeCompare(b.nome); });
+      var searchOk = (document.getElementById('filter-ok-search')?.value||'').toLowerCase();
+      if(searchOk){
+        colaboradoresOK = colaboradoresOK.filter(function(c){
+          return c.nome.toLowerCase().indexOf(searchOk)>-1 || String(c.matricula).indexOf(searchOk)>-1;
+        });
+      }
+      if(!colaboradoresOK.length){
+        tw.innerHTML = '<div class="empty">'+(searchOk ? 'Nenhum colaborador encontrado com esse filtro.' : '⚠️ Nenhum colaborador sem divergência encontrado.')+'</div>';
+        return;
+      }
+      var temSituacao = colaboradoresOK.some(function(c){ return c.situacao; });
+      var temSalario = colaboradoresOK.some(function(c){ return c.salario > 0; });
+      var t = '<table><thead><tr><th>Matrícula</th><th>Nome</th>';
+      if(temSituacao) t += '<th>Situação</th>';
+      if(temSalario) t += '<th>Salário</th>';
+      t += '</tr></thead><tbody>';
+      colaboradoresOK.forEach(function(c){
+        t += '<tr><td>'+escHtml(c.matricula)+'</td><td>'+escHtml(c.nome)+'</td>';
+        if(temSituacao){
+          var situacaoClass = isAtivo(c.situacao) ? 'ativo' : 'inativo';
+          t += '<td><span class="tag '+situacaoClass+'">'+escHtml(c.situacao)+'</span></td>';
+        }
+        if(temSalario){ t += '<td>R$ '+c.salario.toFixed(2).replace('.',',')+'</td>'; }
+        t += '</tr>';
+      });
+      t += '</tbody></table>';
+      t += '<div style="margin-top:10px;font-size:12px;color:var(--text-3);">Total: <strong>'+colaboradoresOK.length+'</strong> colaboradores sem divergência'+(searchOk?' (filtrado)':'')+'</div>';
+      tw.innerHTML = t;
+    }
+ 
+    function switchTab(tabId){
+      document.querySelectorAll('.tab-content').forEach(function(el){ el.style.display = 'none'; });
+      document.querySelectorAll('.tab-btn').forEach(function(btn){
+        btn.classList.remove('active');
+        btn.style.borderBottom = '2px solid transparent';
+        btn.style.fontWeight = '400';
+        btn.style.color = 'var(--text-3)';
+      });
+      var target = document.getElementById('tab-'+tabId);
+      if(target) target.style.display = 'block';
+      var btn = document.querySelector('.tab-btn[data-tab="'+tabId+'"]');
+      if(btn){
+        btn.classList.add('active');
+        btn.style.borderBottom = '2px solid var(--navy)';
+        btn.style.fontWeight = '600';
+        btn.style.color = 'var(--navy)';
+      }
+      if(tabId === 'ok'){ renderTableOk(); } else { renderTableDivergencias(); }
+    }
+ 
+    document.querySelectorAll('.tab-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){ switchTab(btn.getAttribute('data-tab')); });
+    });
+    document.getElementById('filter-modulo').addEventListener('change', renderTableDivergencias);
+    document.getElementById('filter-gravidade').addEventListener('change', renderTableDivergencias);
+    document.getElementById('filter-status').addEventListener('change', renderTableDivergencias);
+    document.getElementById('filter-search').addEventListener('input', renderTableDivergencias);
+    var filterOk = document.getElementById('filter-ok-search');
+    if(filterOk) filterOk.addEventListener('input', renderTableOk);
+ 
+    // Botões
+    document.getElementById('btn-export-xlsx').addEventListener('click', function(){ exportExcel(r, fileBase); });
+    document.getElementById('btn-print').addEventListener('click', function(){ window.print(); });
+    document.getElementById('btn-new').addEventListener('click', function(){
+      state.files = { efetivo:null, faltas:null, previa:null, beneficios:null };
+      state.mapping = { efetivo:{}, faltas:{}, previa:{}, beneficios:{} };
+      state.selectedColumns = { efetivo:[], faltas:[], previa:[], beneficios:[] };
+      state.results = null; state.ocorrencias = []; state.treatments = {}; uploadTemp = {};
+      document.querySelectorAll('.upzone').forEach(function(z){ z.remove(); });
+      ['efetivo','faltas','previa'].forEach(function(k){
+        var el = document.getElementById('up-'+k);
+        if(el) el.appendChild(buildUpzone(k, {efetivo:'Arquivo do efetivo', faltas:'Controle de faltas', previa:'Prévia de pagamento'}[k], false));
+        var mapEl = document.getElementById('map-'+k); if(mapEl) mapEl.innerHTML='';
+        var prevEl = document.getElementById('preview-'+k); if(prevEl) prevEl.innerHTML='';
+      });
+      var upBen2 = document.getElementById('up-beneficios');
+      if(upBen2) upBen2.appendChild(buildUpzone('beneficios', 'Prévia de benefícios', true));
+      var mapBen = document.getElementById('map-beneficios'); if(mapBen) mapBen.innerHTML='';
+      var prevBen = document.getElementById('preview-beneficios'); if(prevBen) prevBen.innerHTML='';
+      document.getElementById('ocorrencias-list').innerHTML = '<div class="empty">Nenhuma ocorrência cadastrada.</div>';
+      updateRunButton(); goStep(1);
+    });
+    document.getElementById('btn-reprocess').addEventListener('click', function(){
+      if(confirm('Reprocessar a conferência?')){ runAudit(); }
+    });
+    renderTableDivergencias();
+  }
+ 
+  // ============================================================
+  // EXPORTAR EXCEL
+  // ============================================================
+  function exportExcel(r, fileBase){
+    var wb = XLSX.utils.book_new();
+    var resumo = [
+      ['SIGAF - Relatório de Conferência'], [''],
+      ['ID:', r.id], ['Contrato:', r.meta.contrato],
+      ['Unidade:', r.meta.unidade||''], ['Competência:', r.meta.competencia],
+      ['Responsável:', r.meta.responsavel], ['Tipo:', r.meta.tipo||''],
+      ['Data:', new Date(r.geradoEm).toLocaleString('pt-BR')],
+      ['Status:', r.statusConferencia], [''],
+      ['Total conferidos:', r.totalConferidos],
+      ['Sem divergência:', r.semDivergencia],
+      ['Com divergência:', r.comDivergencia],
+      ['Conformidade:', r.pctConformidade+'%'], [''],
+      ['🟠 Altas:', r.altas||0], ['🟡 Médias:', r.medias||0], ['🟢 Baixas:', r.baixas||0]
+    ];
+    var ws1 = XLSX.utils.aoa_to_sheet(resumo);
+    XLSX.utils.book_append_sheet(wb, ws1, 'Resumo');
+    if(r.divergencias.length){
+      var divData = [['Código','Matrícula','Nome','Módulo','Campo','Esperado','Encontrado','Gravidade','Impacto','Ação','Status']];
+      r.divergencias.forEach(function(d){
+        var treat = state.treatments[d.codigo] || { status:'Aberta' };
+        divData.push([d.codigo, d.matricula, d.nome, d.modulo, d.campo, d.esperado, d.encontrado, d.gravidade, d.impacto, d.acao, treat.status]);
+      });
+      var ws2 = XLSX.utils.aoa_to_sheet(divData);
+      XLSX.utils.book_append_sheet(wb, ws2, 'Divergências');
+    }
+    var actionData = [['Código','Responsável','Causa','Ação Corretiva','Prazo','Evidência','Status']];
+    Object.keys(state.treatments).forEach(function(k){
+      var t = state.treatments[k];
+      actionData.push([k, t.responsavel||'', t.causa||'', t.acaoCorretiva||'', t.prazo||'', t.evidencia||'', t.status||'Aberta']);
+    });
+    var ws3 = XLSX.utils.aoa_to_sheet(actionData);
+    XLSX.utils.book_append_sheet(wb, ws3, 'Plano de Ação');
+    XLSX.writeFile(wb, fileBase+'_Relatorio.xlsx');
+  }
+ 
+  // ============================================================
+  // TRATAMENTO
+  // ============================================================
+  function abrirTratamento(codigo){
+    var div = state.results.divergencias.find(function(d){ return d.codigo===codigo; });
+    if(!div) return;
+    var treat = state.treatments[codigo] || { codigo:codigo, status:'Aberta', responsavel:'', causa:'', acaoCorretiva:'', prazo:'', evidencia:'' };
+    var modal = document.getElementById('modal');
+    var body = document.getElementById('modal-body');
+    document.getElementById('modal-title').textContent = 'Plano de Ação - '+codigo;
+    body.innerHTML = 
+      '<div style="margin-bottom:12px;"><strong>Colaborador:</strong> '+escHtml(div.nome)+' ('+escHtml(div.matricula)+')</div>'+
+      '<div style="margin-bottom:12px;"><strong>Divergência:</strong> '+escHtml(div.campo)+'</div>'+
+      '<div style="margin-bottom:12px;"><strong>Gravidade:</strong> <span class="tag '+div.gravidade.toLowerCase().replace('é','e')+'">'+div.gravidade+'</span></div><hr>'+
+      '<div class="grid2"><div class="field"><label>Responsável</label><input type="text" id="t-responsavel" value="'+escHtml(treat.responsavel||'')+'" /></div>'+
+      '<div class="field"><label>Prazo</label><input type="date" id="t-prazo" value="'+escHtml(treat.prazo||'')+'" /></div></div>'+
+      '<div class="field"><label>Causa raiz</label><input type="text" id="t-causa" value="'+escHtml(treat.causa||'')+'" placeholder="Ex: Informação desatualizada" /></div>'+
+      '<div class="field"><label>Ação corretiva</label><textarea id="t-acao" rows="2">'+escHtml(treat.acaoCorretiva||div.acao||'')+'</textarea></div>'+
+      '<div class="field"><label>Evidência</label><input type="text" id="t-evidencia" value="'+escHtml(treat.evidencia||'')+'" placeholder="Ex: Prévia corrigida em 15/07" /></div>'+
+      '<div class="field"><label>Status</label><select id="t-status">'+
+        '<option value="Aberta" '+(treat.status==='Aberta'?'selected':'')+'>Aberta</option>'+
+        '<option value="Em tratamento" '+(treat.status==='Em tratamento'?'selected':'')+'>Em tratamento</option>'+
+        '<option value="Concluída" '+(treat.status==='Concluída'?'selected':'')+'>Concluída</option>'+
+      '</select></div>'+
+      '<div class="btnrow"><button class="primary" id="btn-salvar-trat">Salvar</button><button class="ghost" id="btn-fechar-trat">Fechar</button></div>';
+    modal.classList.add('active');
+    document.getElementById('btn-salvar-trat').addEventListener('click', function(){ salvarTratamento(codigo); });
+    document.getElementById('btn-fechar-trat').addEventListener('click', closeModal);
+  }
+ 
+  function salvarTratamento(codigo){
+    state.treatments[codigo] = {
+      codigo: codigo,
+      responsavel: document.getElementById('t-responsavel').value,
+      causa: document.getElementById('t-causa').value,
+      acaoCorretiva: document.getElementById('t-acao').value,
+      prazo: document.getElementById('t-prazo').value,
+      evidencia: document.getElementById('t-evidencia').value,
+      status: document.getElementById('t-status').value
+    };
+    storageSet('treatments_'+state.results.id, state.treatments);
+    closeModal();
+    renderResults();
+    renderTreatment();
+  }
+ 
+  function closeModal(){ document.getElementById('modal').classList.remove('active'); }
+  window.closeModal = closeModal;
+  document.querySelector('.modal-close').addEventListener('click', closeModal);
+  document.querySelector('.modal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+ 
+  function renderTreatment(){
+    var wrap = document.getElementById('treatment-wrap');
+    if(!wrap) return;
+    if(!state.results || !state.results.divergencias.length){
+      wrap.innerHTML = '<div class="card"><div class="empty">Nenhuma divergência para tratar.</div></div>';
+      return;
+    }
+    var html = '<div class="card"><h2>Tratamento de Divergências</h2><p class="hint">Acompanhe o status de cada divergência.</p><div id="treatment-list"></div></div>';
+    wrap.innerHTML = html;
+    var list = document.getElementById('treatment-list');
+    var html2 = '<div style="overflow-x:auto;"><table><thead><tr><th>Código</th><th>Colaborador</th><th>Divergência</th><th>Gravidade</th><th>Responsável</th><th>Prazo</th><th>Status</th><th>Ações</th></tr></thead><tbody>';
+    state.results.divergencias.forEach(function(d){
+      var t = state.treatments[d.codigo] || { status:'Aberta', responsavel:'', prazo:'', acaoCorretiva:'' };
+      var stClass = { 'Aberta':'aberta', 'Em tratamento':'andamento', 'Concluída':'concluida' }[t.status] || 'aberta';
+      html2 += '<tr><td><span class="conf-id">'+d.codigo+'</span></td><td>'+escHtml(d.nome)+'</td><td>'+escHtml(d.campo)+'</td>'+
+               '<td><span class="tag '+d.gravidade.toLowerCase().replace('é','e')+'">'+d.gravidade+'</span></td>'+
+               '<td>'+escHtml(t.responsavel||'')+'</td><td>'+escHtml(t.prazo||'')+'</td>'+
+               '<td><span class="status-badge '+stClass+'">'+t.status+'</span></td>'+
+               '<td><button class="primary js-editar-trat" data-cod="'+d.codigo+'" style="padding:4px 10px;font-size:11px;">Editar</button></td></tr>';
+    });
+    html2 += '</tbody></table></div>';
+    list.innerHTML = html2;
+    list.querySelectorAll('.js-editar-trat').forEach(function(btn){
+      btn.addEventListener('click', function(){ abrirTratamento(btn.getAttribute('data-cod')); });
+    });
+  }
+ 
+  // ============================================================
+  // CONFIGURAÇÕES
+  // ============================================================
+  function renderSettings(){
+    var wrap = document.getElementById('settings-list');
+    if(!wrap) return;
+    var html = '';
+    SETTINGS_DEFS.forEach(function(def){
+      var checked = state.settings[def.key] ? 'checked' : '';
+      html += '<div class="settingrow">'+
+        '<div><div class="lbl">'+escHtml(def.lbl)+'</div><div class="sub">'+escHtml(def.sub)+'</div></div>'+
+        '<div class="switch"><label><input type="checkbox" class="js-toggle-setting" data-key="'+def.key+'" '+checked+' /><span class="slider"></span></label></div></div>';
+    });
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.js-toggle-setting').forEach(function(cb){
+      cb.addEventListener('change', function(){ state.settings[cb.getAttribute('data-key')] = cb.checked; saveSettings(); });
+    });
+  }
+ 
+  function renderRules(){
+    var wrap = document.getElementById('rules-list');
+    if(!wrap) return;
+    if(!state.customRules.length){ wrap.innerHTML = '<div class="empty">Nenhuma regra personalizada.</div>'; return; }
+    var html = '';
+    state.customRules.forEach(function(r, i){
+      html += '<div class="rulecard"><div class="rtop"><div><div class="rname">'+escHtml(r.nome)+'</div><div class="rdesc">'+escHtml(r.desc||'')+' · Gravidade: '+escHtml(r.gravidade||'Média')+'</div></div><div class="ractions"><button class="danger js-remove-rule" data-idx="'+i+'">✕</button></div></div></div>';
+    });
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.js-remove-rule').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        state.customRules.splice(parseInt(btn.getAttribute('data-idx'),10), 1);
+        saveRules(); renderRules();
+      });
+    });
+  }
+ 
+  document.getElementById('btn-new-rule').addEventListener('click', function(){
+    var wrap = document.getElementById('rule-form-wrap');
+    wrap.innerHTML = '<div class="ruleform"><div class="grid2"><div class="field"><label>Nome da regra</label><input type="text" id="rule-nome" placeholder="Ex: Verificar adicional noturno" /></div><div class="field"><label>Gravidade</label><select id="rule-grav"><option>Alta</option><option selected>Média</option><option>Baixa</option></select></div></div><div class="field"><label>Descrição</label><textarea id="rule-desc" rows="2" placeholder="O que esta regra verifica?"></textarea></div><div class="btnrow" style="justify-content:flex-start;"><button class="success" id="btn-save-rule">Salvar regra</button><button class="ghost" id="btn-cancel-rule">Cancelar</button></div></div>';
+    document.getElementById('btn-save-rule').addEventListener('click', function(){
+      var nome = document.getElementById('rule-nome').value.trim();
+      var desc = document.getElementById('rule-desc').value.trim();
+      var grav = document.getElementById('rule-grav').value;
+      if(!nome){ alert('Informe o nome da regra.'); return; }
+      state.customRules.push({ nome: nome, desc: desc, gravidade: grav });
+      saveRules(); renderRules();
+      document.getElementById('rule-form-wrap').innerHTML = '';
+    });
+    document.getElementById('btn-cancel-rule').addEventListener('click', function(){
+      document.getElementById('rule-form-wrap').innerHTML = '';
+    });
+  });
+ 
+  // ============================================================
+  // INICIALIZAÇÃO
+  // ============================================================
+  loadSettingsAndRules();
+  renderHistory();
+  renderOcorrencias();
+  var hoje = new Date();
+  var mes = String(hoje.getMonth()+1).padStart(2,'0');
+  var ano = String(hoje.getFullYear());
+  document.getElementById('f-competencia').value = ano+'-'+mes;
+  var nomeSalvo = '';
+  try{ nomeSalvo = localStorage.getItem('sigaf_user') || ''; }catch(e){}
+  if(nomeSalvo) document.getElementById('f-responsavel').value = nomeSalvo;
+ 
+})();
+</script>
+</body>
+</html>
